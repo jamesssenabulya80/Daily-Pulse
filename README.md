@@ -1,16 +1,32 @@
-# React + Vite
+# DailyPulse 📰
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**The world, in focus.**
 
-Currently, two official plugins are available:
+DailyPulse is a modern news website designed to keep readers informed about the latest stories from around the world. Users can explore news by country and category through a clean, responsive, and easy-to-use interface.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
 
-## React Compiler
+- Country-based news selection
+- News categories for easy browsing
+- Search interface
+- Light and dark mode
+- Responsive design for desktop and mobile
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Tech Stack
 
-## Expanding the ESLint configuration
+- React
+- Vite
+- JavaScript
+- CSS
+- Node.js
+- Express.js
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+
+
+## Project Status
+
+DailyPulse is currently under development. The user interface is being built first, with news API integration and backend functionality planned for a later stage.
+
+---
+
+Built  using React, Node.js, and Express.
