@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
 import {
   Globe,
   Search,
@@ -10,241 +11,295 @@ import {
   TrendingUp,
   Clock,
   ArrowUpRight,
+  X,
 } from "lucide-react";
-import "./index.css";
+
 import { getData } from "country-list";
 
-// const countries = [
-//   { name: "Uganda", code: "UG" },
-//   { name: "Kenya", code: "KE" },
-//   { name: "Tanzania", code: "TZ" },
-//   { name: "Rwanda", code: "RW" },
-//   { name: "Singapore", code: "SG" },
-//   { name: "United States", code: "US" },
-//   { name: "United Kingdom", code: "GB" },
-//   { name: "India", code: "IN" },
-//   { name: "Nigeria", code: "NG" },
-//   { name: "South Africa", code: "ZA" },
-// ];
+import { fetchNews } from "./services/newsApi";
 
-const categories = [
-  "Home",
-  "World",
-  "Politics",
-  "Business",
-  "Economy",
-  "Technology",
-  "Sports",
-  "Entertainment",
-  "Health",
-  "Education",
-];
+import "./index.css";
 
-const articles = [
-  {
-    id: 1,
-    category: "World",
-    title:
-      "Global leaders meet to discuss the future of international cooperation",
-    summary:
-      "Leaders from across the world are gathering for discussions on trade, security and shared global challenges.",
-    image:
-      "https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?auto=format&fit=crop&w=1200&q=85",
-    time: "15 min ago",
-    source: "DailyPulse World",
-    featured: true,
-  },
-  {
-    id: 2,
-    category: "Politics",
-    title: "New policy proposals spark debate among lawmakers",
-    summary:
-      "A series of proposed reforms has prompted discussions about the country's political direction.",
-    image:
-      "https://images.unsplash.com/photo-1520869562399-e772f042f644?auto=format&fit=crop&w=800&q=85",
-    time: "28 min ago",
-    source: "DailyPulse Politics",
-  },
-  {
-    id: 3,
-    category: "Business",
-    title: "Markets respond as businesses prepare for a changing economy",
-    summary:
-      "Companies are adjusting their strategies as investors watch the latest economic developments.",
-    image:
-      "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=800&q=85",
-    time: "42 min ago",
-    source: "DailyPulse Business",
-  },
-  {
-    id: 4,
-    category: "Technology",
-    title:
-      "Technology companies explore the next generation of digital innovation",
-    summary:
-      "New developments in artificial intelligence and digital services continue to shape the technology industry.",
-    image:
-      "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=85",
-    time: "1 hour ago",
-    source: "DailyPulse Tech",
-  },
-  {
-    id: 5,
-    category: "Sports",
-    title: "Football fans look ahead to an exciting weekend of matches",
-    summary:
-      "Teams are preparing for important fixtures as supporters anticipate another action-packed weekend.",
-    image:
-      "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=800&q=85",
-    time: "1 hour ago",
-    source: "DailyPulse Sports",
-  },
-  {
-    id: 6,
-    category: "Health",
-    title: "Health experts highlight the importance of community wellness",
-    summary:
-      "Public health professionals are encouraging communities to take practical steps toward healthier living.",
-    image:
-      "https://images.unsplash.com/photo-1505751172876-fa1923c5c528?auto=format&fit=crop&w=800&q=85",
-    time: "2 hours ago",
-    source: "DailyPulse Health",
-  },
-];
-
+// Get all countries and sort them alphabetically
 const countries = getData().sort((a, b) => a.name.localeCompare(b.name));
 
-function getCountryFlag(code) {
-  return code
+// Convert a country code into a flag emoji
+function getCountryFlag(countryCode) {
+  if (!countryCode) return "🌍";
+
+  return countryCode
     .toUpperCase()
     .replace(/./g, (character) =>
-      String.fromCodePoint(character.charCodeAt(0) + 127397),
+      String.fromCodePoint(127397 + character.charCodeAt(0)),
     );
 }
 
-function App() {
-  const [country, setCountry] = useState("Uganda");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [darkMode, setDarkMode] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState("Home");
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+// Format the article publication date
+function formatDate(dateString) {
+  if (!dateString) return "Recently published";
 
-  const filteredArticles = articles.filter((article) => {
-    const matchesCategory =
-      selectedCategory === "Home" || article.category === selectedCategory;
+  const date = new Date(dateString);
 
-    const searchText =
-      `${article.title} ${article.summary} ${article.category}`.toLowerCase();
-
-    const matchesSearch = searchText.includes(searchQuery.toLowerCase().trim());
-
-    return matchesCategory && matchesSearch;
-  });
-
-  const featuredArticle = filteredArticles[0];
-
-  const trendingArticles = filteredArticles.slice(1, 4);
-
-  const topStories = filteredArticles.filter(
-    (article) => article.id !== featuredArticle?.id,
-  );
-
-  function handleSearch(event) {
-    event.preventDefault();
+  if (Number.isNaN(date.getTime())) {
+    return dateString;
   }
 
-  function handleCategoryClick(category) {
-    setSelectedCategory(category);
-    setMobileMenuOpen(false);
+  return date.toLocaleString(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}
+
+function ArticleImage({ src, alt, iconSize = 32, loading }) {
+  const [imageFailed, setImageFailed] = useState(false);
+
+  useEffect(() => {
+    setImageFailed(false);
+  }, [src]);
+
+  if (!src || imageFailed) {
+    return (
+      <div className="image-fallback">
+        <Radio size={iconSize} />
+      </div>
+    );
   }
 
   return (
-    <div className={darkMode ? "app dark-mode" : "app"}>
+    <img
+      src={src}
+      alt={alt}
+      loading={loading}
+      onError={() => setImageFailed(true)}
+    />
+  );
+}
+
+function App() {
+  // Country selection
+  const [countryCode, setCountryCode] = useState("ug");
+
+  // Category selection
+  const [selectedCategory, setSelectedCategory] = useState("Home");
+
+  // Search input
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // Search query that has actually been submitted
+  const [submittedQuery, setSubmittedQuery] = useState("");
+
+  // News articles received from our backend
+  const [articles, setArticles] = useState([]);
+
+  // Loading and error states
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
+
+  // Theme and mobile navigation
+  const [darkMode, setDarkMode] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Find the selected country's name
+  const selectedCountry =
+    countries.find((country) => country.code.toLowerCase() === countryCode)
+      ?.name || "Uganda";
+
+  // Load news whenever country, category, or submitted search changes
+  useEffect(() => {
+    let ignore = false;
+
+    async function loadNews() {
+      setIsLoading(true);
+      setError("");
+
+      try {
+        const results = await fetchNews({
+          country: countryCode,
+          category: selectedCategory,
+          query: submittedQuery,
+        });
+
+        // Convert NewsData articles into the format used by our UI
+        const formattedArticles = results.map((article, index) => ({
+          // NewsData.io v2 uses "id"; v1 used "article_id".
+          id: article.id || article.article_id || index,
+
+          category: article.category?.[0] || selectedCategory,
+
+          title: article.title || "Untitled article",
+
+          summary:
+            article.meta_description ||
+            article.description ||
+            article.content ||
+            "No article summary available.",
+
+          // In v2 the image is nested inside media.image_url.
+          // Keep the v1 field as a fallback for compatibility.
+          image: article.media?.image_url || article.image_url || "",
+
+          time: article.published_at || article.pubDate || "",
+
+          source:
+            article.source?.name ||
+            article.source_name ||
+            article.source_id ||
+            "News source",
+
+          link: article.url || article.link || "",
+        }));
+
+        if (!ignore) {
+          setArticles(formattedArticles);
+        }
+      } catch (err) {
+        if (!ignore) {
+          setError(err.message || "Something went wrong while loading news.");
+
+          setArticles([]);
+        }
+      } finally {
+        if (!ignore) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    loadNews();
+
+    // Prevent an older request from updating the page
+    // after the user changes country or category
+    return () => {
+      ignore = true;
+    };
+  }, [countryCode, selectedCategory, submittedQuery, reloadKey]);
+
+  // The backend has already filtered news by country,
+  // category, and search query.
+  const featuredArticle = articles[0];
+
+  const trendingArticles = articles.slice(1, 4);
+
+  const topStories = articles.slice(1);
+
+  // Submit the search form
+  function handleSearch(event) {
+    event.preventDefault();
+
+    setSubmittedQuery(searchQuery.trim());
+  }
+
+  // Clear the current search
+  function handleClearSearch() {
+    setSearchQuery("");
+    setSubmittedQuery("");
+  }
+
+  // Categories shown in the navigation
+  const categories = [
+    "Home",
+    "World",
+    "Politics",
+    "Business",
+    "Economy",
+    "Technology",
+    "Sports",
+    "Entertainment",
+    "Health",
+    "Education",
+  ];
+
+  return (
+    <div className={`app ${darkMode ? "dark-mode" : ""}`}>
       {/* HEADER */}
-      <header className="main-header">
+      <header className="header">
         <div className="header-top">
-          <div className="brand">
-            <div className="brand-icon">
-              <Radio size={24} />
-            </div>
+          {/* Logo */}
+          <a href="/" className="logo">
+            <Radio size={28} />
 
-            <div className="brand-text">
-              <h1>
-                Daily<span>Pulse</span>
-              </h1>
-              <p>The world, in focus.</p>
-            </div>
-          </div>
+            <span>
+              Daily<span className="logo-highlight">Pulse</span>
+            </span>
+          </a>
 
-          {/* COUNTRY SELECTOR */}
+          {/* Country selector */}
           <div className="country-selector">
             <Globe size={18} />
 
             <select
-              value={country}
-              onChange={(event) => setCountry(event.target.value)}
+              value={countryCode}
+              onChange={(event) => setCountryCode(event.target.value)}
               aria-label="Select country"
             >
-              {countries.map((item) => (
-                <option key={item.code} value={item.name}>
-                  {getCountryFlag(item.code)} {item.name}
+              {countries.map((country) => (
+                <option key={country.code} value={country.code.toLowerCase()}>
+                  {getCountryFlag(country.code)} {country.name}
                 </option>
               ))}
             </select>
 
-            <ChevronDown size={16} className="country-chevron" />
+            <ChevronDown size={16} />
           </div>
 
-          {/* SEARCH */}
-          <form className="search-box" onSubmit={handleSearch}>
-            <Search size={19} />
+          {/* Search */}
+          <form className="search-form" onSubmit={handleSearch}>
+            <Search size={18} />
 
             <input
-              type="text"
-              placeholder="Search news, topics..."
+              type="search"
+              placeholder="Search news..."
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
+              aria-label="Search news"
             />
 
-            <button type="submit">Search</button>
+            {searchQuery && (
+              <button
+                type="button"
+                className="clear-search"
+                onClick={handleClearSearch}
+                aria-label="Clear search"
+              >
+                <X size={16} />
+              </button>
+            )}
+
+            <button type="submit" className="search-button">
+              Search
+            </button>
           </form>
 
-          {/* THEME BUTTON */}
+          {/* Theme toggle */}
           <button
-            className="theme-button"
-            onClick={() => setDarkMode(!darkMode)}
-            aria-label="Toggle dark mode"
+            className="theme-toggle"
+            onClick={() => setDarkMode((previous) => !previous)}
+            aria-label="Toggle theme"
           >
             {darkMode ? <Sun size={20} /> : <Moon size={20} />}
           </button>
 
-          {/* MOBILE MENU */}
+          {/* Mobile menu button */}
           <button
             className="mobile-menu-button"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            aria-label="Toggle navigation menu"
+            onClick={() => setMobileMenuOpen((previous) => !previous)}
+            aria-label="Toggle navigation"
           >
-            <Menu size={24} />
+            {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
         </div>
 
         {/* CATEGORY NAVIGATION */}
-        <nav
-          className={
-            mobileMenuOpen
-              ? "category-navigation mobile-open"
-              : "category-navigation"
-          }
-        >
+        <nav className={`category-nav ${mobileMenuOpen ? "mobile-open" : ""}`}>
           {categories.map((category) => (
             <button
               key={category}
-              className={
-                selectedCategory === category
-                  ? "category-link active"
-                  : "category-link"
-              }
-              onClick={() => handleCategoryClick(category)}
+              className={selectedCategory === category ? "category-active" : ""}
+              onClick={() => {
+                setSelectedCategory(category);
+                setMobileMenuOpen(false);
+              }}
             >
               {category}
             </button>
@@ -252,104 +307,170 @@ function App() {
         </nav>
       </header>
 
-      {/* BREAKING NEWS */}
+      {/* BREAKING NEWS TICKER */}
       <section className="breaking-news">
         <div className="breaking-label">
           <span className="breaking-dot"></span>
-          BREAKING NEWS
+          <strong>BREAKING</strong>
         </div>
 
-        <div className="breaking-content">
-          <p>Your daily briefing: Stay informed with the latest headlines.</p>
-        </div>
+        <p>
+          Latest news and updates from <strong>{selectedCountry}</strong>
+        </p>
 
-        <div className="breaking-country">
-          <Globe size={15} />
-          <span>{country}</span>
-        </div>
+        <span className="breaking-live">
+          <span className="breaking-dot"></span>
+          LIVE
+        </span>
       </section>
 
       {/* MAIN CONTENT */}
       <main className="main-content">
-        <div className="page-heading">
+        <div className="section-heading">
           <div>
-            <p className="section-eyebrow">YOUR DAILY BRIEFING</p>
+            <h1>
+              {submittedQuery
+                ? `Search results`
+                : selectedCategory === "Home"
+                  ? "Today's Headlines"
+                  : selectedCategory}
+            </h1>
 
-            <h2>
-              News from <span>{country}</span>
-            </h2>
-
-            <p className="page-description">
-              Discover the latest stories shaping your country and the world.
+            <p>
+              News from {selectedCountry}
+              {submittedQuery ? ` matching "${submittedQuery}"` : ""}
             </p>
           </div>
+
+          <span className="updated-label">
+            <Clock size={14} />
+            Latest updates
+          </span>
         </div>
 
-        {featuredArticle ? (
+        {/* LOADING STATE */}
+        {isLoading && (
+          <div className="news-state">
+            <div className="loading-spinner"></div>
+            <h2>Loading news...</h2>
+            <p>Fetching the latest stories for {selectedCountry}.</p>
+          </div>
+        )}
+
+        {/* ERROR STATE */}
+        {!isLoading && error && (
+          <div className="news-state error-state">
+            <h2>Unable to load news</h2>
+
+            <p>{error}</p>
+
+            <button onClick={() => setReloadKey((previous) => previous + 1)}>
+              Try again
+            </button>
+          </div>
+        )}
+
+        {/* EMPTY STATE */}
+        {!isLoading && !error && articles.length === 0 && (
+          <div className="news-state">
+            <h2>No articles found</h2>
+
+            <p>Try another category, country, or search term.</p>
+          </div>
+        )}
+
+        {/* NEWS CONTENT */}
+        {!isLoading && !error && featuredArticle && (
           <>
             {/* FEATURED + TRENDING */}
             <section className="featured-layout">
+              {/* Featured article */}
               <article className="featured-article">
-                <div className="featured-image">
-                  <img
+                <a
+                  href={featuredArticle.link || "#"}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="featured-image"
+                >
+                  <ArticleImage
                     src={featuredArticle.image}
                     alt={featuredArticle.title}
+                    iconSize={48}
                   />
 
-                  <span className="featured-category">
+                  <span className="article-category">
                     {featuredArticle.category}
                   </span>
-                </div>
+                </a>
 
                 <div className="featured-details">
-                  <div className="article-meta">
-                    <span>{featuredArticle.source}</span>
-                    <span className="meta-separator">•</span>
-                    <Clock size={14} />
-                    <span>{featuredArticle.time}</span>
-                  </div>
+                  <span className="article-source">
+                    {featuredArticle.source}
+                  </span>
 
-                  <h3>{featuredArticle.title}</h3>
+                  <h2>
+                    <a
+                      href={featuredArticle.link || "#"}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {featuredArticle.title}
+                    </a>
+                  </h2>
 
                   <p>{featuredArticle.summary}</p>
 
-                  <button className="read-more">
-                    Read full story <ArrowUpRight size={16} />
-                  </button>
+                  <div className="article-meta">
+                    <span>
+                      <Clock size={14} />
+                      {formatDate(featuredArticle.time)}
+                    </span>
+
+                    <a
+                      href={featuredArticle.link || "#"}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Read full story
+                      <ArrowUpRight size={15} />
+                    </a>
+                  </div>
                 </div>
               </article>
 
+              {/* Trending stories */}
               <aside className="trending-sidebar">
-                <div className="section-title">
-                  <h3>
-                    <TrendingUp size={19} />
-                    Trending
-                  </h3>
-                  <span>Today</span>
+                <div className="sidebar-heading">
+                  <TrendingUp size={18} />
+                  <h2>Trending Stories</h2>
                 </div>
 
                 {trendingArticles.length > 0 ? (
-                  <div className="trending-list">
-                    {trendingArticles.map((article, index) => (
-                      <article className="trending-item" key={article.id}>
-                        <span className="trending-number">
-                          {String(index + 1).padStart(2, "0")}
+                  trendingArticles.map((article, index) => (
+                    <article className="trending-item" key={article.id}>
+                      <span className="trending-number">0{index + 1}</span>
+
+                      <div>
+                        <span className="article-source">{article.source}</span>
+
+                        <h3>
+                          <a
+                            href={article.link || "#"}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {article.title}
+                          </a>
+                        </h3>
+
+                        <span className="trending-time">
+                          {formatDate(article.time)}
                         </span>
-
-                        <div className="trending-details">
-                          <span className="trending-category">
-                            {article.category}
-                          </span>
-
-                          <h4>{article.title}</h4>
-
-                          <span className="trending-time">{article.time}</span>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
+                      </div>
+                    </article>
+                  ))
                 ) : (
-                  <p className="empty-trending">
+                  <p className="sidebar-empty">
                     More trending stories will appear here.
                   </p>
                 )}
@@ -358,68 +479,63 @@ function App() {
 
             {/* TOP STORIES */}
             <section className="top-stories-section">
-              <div className="section-title top-stories-heading">
-                <div>
-                  <p className="section-eyebrow">THE LATEST</p>
-                  <h3>Top Stories</h3>
-                </div>
+              <div className="top-stories-heading">
+                <h2>Top Stories</h2>
 
-                <span className="stories-country">{country}</span>
+                <span>{articles.length} articles</span>
               </div>
 
-              {topStories.length > 0 ? (
-                <div className="top-stories-grid">
-                  {topStories.map((article) => (
-                    <article className="story-card" key={article.id}>
-                      <div className="story-image">
-                        <img src={article.image} alt={article.title} />
-                        <span className="story-category">
-                          {article.category}
-                        </span>
+              <div className="top-stories-grid">
+                {topStories.map((article) => (
+                  <article className="story-card" key={article.id}>
+                    <a
+                      href={article.link || "#"}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="story-image"
+                    >
+                      <ArticleImage
+                        src={article.image}
+                        alt={article.title}
+                        iconSize={32}
+                        loading="lazy"
+                      />
+                    </a>
+
+                    <div className="story-details">
+                      <span className="article-category-text">
+                        {article.category}
+                      </span>
+
+                      <h3>
+                        <a
+                          href={article.link || "#"}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {article.title}
+                        </a>
+                      </h3>
+
+                      <p>{article.summary}</p>
+
+                      <div className="story-meta">
+                        <span>{article.source}</span>
+                        <span>{formatDate(article.time)}</span>
                       </div>
-
-                      <div className="story-details">
-                        <div className="article-meta">
-                          <Clock size={14} />
-                          <span>{article.time}</span>
-                        </div>
-
-                        <h4>{article.title}</h4>
-
-                        <p>{article.summary}</p>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              ) : (
-                <div className="no-stories">
-                  No more stories in this section yet.
-                </div>
-              )}
+                    </div>
+                  </article>
+                ))}
+              </div>
             </section>
           </>
-        ) : (
-          <section className="no-results">
-            <Search size={34} />
-            <h3>No stories found</h3>
-            <p>Try another search or choose a different news category.</p>
-
-            <button
-              onClick={() => {
-                setSearchQuery("");
-                setSelectedCategory("Home");
-              }}
-            >
-              Show all stories
-            </button>
-          </section>
         )}
-
-        <p className="sample-notice">
-          These are sample articles for the website preview. Real news will be
-          displayed after API integration.
-        </p>
       </main>
+
+      {/* FOOTER */}
+      <footer className="footer">
+        <p>© {new Date().getFullYear()} DailyPulse. The world, in focus.</p>
+      </footer>
     </div>
   );
 }
